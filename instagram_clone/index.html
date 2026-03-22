@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instagram</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ig-bg: #000;
+    --ig-surface: #121212;
+    --ig-card: #1a1a1a;
+    --ig-border: rgba(255,255,255,0.12);
+    --ig-text: #fff;
+    --ig-muted: #a0a0a0;
+    --ig-blue: #0095f6;
+    --ig-red: #ed4956;
+    --ig-grad1: #f9a825;
+    --ig-grad2: #e91e8c;
+    --ig-grad3: #9c27b0;
+  }
+  html, body { height: 100%; background: #1a1a2e; display: flex; justify-content: center; align-items: flex-start; padding: 20px 0 40px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  .phone {
+    width: 375px;
+    height: 812px;
+    background: var(--ig-bg);
+    border-radius: 40px;
+    overflow: hidden;
+    position: relative;
+    border: 2px solid #333;
+    box-shadow: 0 0 0 6px #111, 0 30px 80px rgba(0,0,0,0.8);
+    display: flex;
+    flex-direction: column;
+  }
+  .status-bar {
+    height: 44px; background: var(--ig-bg);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; flex-shrink: 0;
+    color: var(--ig-text); font-size: 12px; font-weight: 600;
+  }
+  .status-icons { display: flex; align-items: center; gap: 6px; }
+  .screen { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+  .screen.active { display: flex; }
+  .topbar {
+    height: 44px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; flex-shrink: 0; border-bottom: 0.5px solid var(--ig-border);
+    background: var(--ig-bg);
+  }
+  .topbar-title { font-size: 22px; font-style: italic; font-weight: 700; color: var(--ig-text); letter-spacing: -0.5px; }
+  .topbar-icons { display: flex; gap: 6px; }
+  .icon-btn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; color: var(--ig-text); }
+  .badge { position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; background: #f00; border-radius: 50%; font-size: 8px; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .scroll-area { flex: 1; overflow-y: auto; overflow-x: hidden; }
+  .scroll-area::-webkit-scrollbar { display: none; }
+  .stories { display: flex; gap: 12px; padding: 10px 14px; overflow-x: auto; flex-shrink: 0; border-bottom: 0.5px solid var(--ig-border); }
+  .stories::-webkit-scrollbar { display: none; }
+  .story-item { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; flex-shrink: 0; }
+  .story-ring { width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(135deg, var(--ig-grad1), var(--ig-grad2), var(--ig-grad3)); padding: 2px; display: flex; align-items: center; justify-content: center; }
+  .story-ring.seen { background: #555; }
+  .story-ring.own { background: transparent; border: 2px solid #333; position: relative; }
+  .story-avatar { width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--ig-bg); display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 20px; background: #333; }
+  .story-plus { position: absolute; bottom: -2px; right: -2px; width: 18px; height: 18px; background: var(--ig-blue); border-radius: 50%; border: 2px solid var(--ig-bg); display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; font-weight: 700; }
+  .story-name { font-size: 10px; color: var(--ig-text); text-align: center; width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .post { border-bottom: 0.5px solid var(--ig-border); }
+  .post-header { display: flex; align-items: center; padding: 10px 12px; gap: 10px; }
+  .post-avatar { width: 36px; height: 36px; border-radius: 50%; background: #333; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; overflow: hidden; }
+  .post-user { flex: 1; }
+  .post-username { font-size: 13px; font-weight: 600; color: var(--ig-text); display: flex; align-items: center; gap: 4px; }
+  .post-location { font-size: 11px; color: var(--ig-muted); }
+  .verified { color: var(--ig-blue); font-size: 12px; }
+  .post-img { width: 100%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 60px; }
+  .post-actions { display: flex; align-items: center; padding: 8px 12px 4px; gap: 4px; }
+  .action-btn { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 22px; }
+  .save-btn { margin-left: auto; }
+  .post-likes { font-size: 13px; font-weight: 600; color: var(--ig-text); padding: 0 14px 4px; }
+  .post-caption { font-size: 13px; color: var(--ig-text); padding: 0 14px 4px; line-height: 1.4; }
+  .post-caption .username { font-weight: 600; }
+  .post-comments { font-size: 13px; color: var(--ig-muted); padding: 0 14px 4px; cursor: pointer; }
+  .post-time { font-size: 10px; color: var(--ig-muted); padding: 0 14px 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .dots-indicator { display: flex; justify-content: center; gap: 4px; padding: 4px 0; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #555; }
+  .dot.active { background: var(--ig-blue); }
+  .bottom-nav { height: 50px; background: var(--ig-bg); border-top: 0.5px solid var(--ig-border); display: flex; align-items: center; justify-content: space-around; flex-shrink: 0; }
+  .nav-item { display: flex; align-items: center; justify-content: center; width: 50px; height: 44px; cursor: pointer; font-size: 24px; color: var(--ig-muted); position: relative; }
+  .nav-item.active { color: var(--ig-text); }
+  .nav-avatar { width: 26px; height: 26px; border-radius: 50%; background: #333; display: flex; align-items: center; justify-content: center; font-size: 12px; overflow: hidden; }
+  .nav-avatar.active { border: 2px solid var(--ig-text); }
+  .explore-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; }
+  .explore-cell { aspect-ratio: 1; background: #222; display: flex; align-items: center; justify-content: center; font-size: 28px; cursor: pointer; position: relative; overflow: hidden; }
+  .explore-cell.large { grid-column: span 2; grid-row: span 2; }
+  .search-bar { display: flex; align-items: center; gap: 8px; background: #262626; border-radius: 10px; padding: 8px 12px; margin: 10px 14px; }
+  .search-bar span { color: var(--ig-muted); font-size: 14px; }
+  .reel-container { position: relative; background: #000; flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .reel-bg { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 80px; background: linear-gradient(180deg, #1a1a3e 0%, #0d0d1a 100%); }
+  .reel-right { position: absolute; right: 12px; bottom: 80px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+  .reel-action { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; font-size: 12px; cursor: pointer; }
+  .reel-bottom { position: absolute; bottom: 16px; left: 14px; right: 80px; }
+  .reel-user { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .reel-username { color: #fff; font-size: 14px; font-weight: 600; }
+  .follow-btn { border: 1px solid #fff; border-radius: 6px; padding: 3px 12px; font-size: 12px; font-weight: 600; color: #fff; cursor: pointer; }
+  .reel-desc { color: #fff; font-size: 12px; line-height: 1.4; margin-bottom: 6px; }
+  .reel-audio { color: #fff; font-size: 11px; display: flex; align-items: center; gap: 4px; }
+  .reel-topbar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; }
+  .reel-title { color: #fff; font-size: 16px; font-weight: 700; }
+  .spinning-disc { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #fff; background: #333; display: flex; align-items: center; justify-content: center; font-size: 14px; animation: spin 3s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .notif-section { padding: 10px 14px 4px; font-size: 14px; font-weight: 600; color: var(--ig-text); }
+  .notif-item { display: flex; align-items: center; gap: 10px; padding: 8px 14px; }
+  .notif-avatar { width: 42px; height: 42px; border-radius: 50%; background: #333; font-size: 18px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .notif-text { flex: 1; font-size: 13px; color: var(--ig-text); line-height: 1.4; }
+  .notif-text .bold { font-weight: 600; }
+  .notif-text .muted { color: var(--ig-muted); }
+  .notif-thumb { width: 42px; height: 42px; border-radius: 6px; background: #333; font-size: 18px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .follow-pill { border: 1px solid #555; border-radius: 8px; padding: 5px 14px; font-size: 12px; font-weight: 600; color: var(--ig-text); cursor: pointer; flex-shrink: 0; white-space: nowrap; }
+  .follow-pill.following { background: var(--ig-blue); border-color: var(--ig-blue); color: #fff; }
+  .dm-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; cursor: pointer; }
+  .dm-avatar { width: 54px; height: 54px; border-radius: 50%; background: #333; font-size: 22px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; position: relative; }
+  .online-dot { position: absolute; bottom: 2px; right: 2px; width: 12px; height: 12px; background: #4caf50; border-radius: 50%; border: 2px solid var(--ig-bg); }
+  .dm-info { flex: 1; min-width: 0; }
+  .dm-name { font-size: 14px; font-weight: 600; color: var(--ig-text); display: flex; align-items: center; gap: 4px; }
+  .dm-preview { font-size: 13px; color: var(--ig-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dm-unread { width: 18px; height: 18px; background: var(--ig-blue); border-radius: 50%; font-size: 10px; font-weight: 700; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .dm-time { font-size: 11px; color: var(--ig-muted); }
+  .profile-header { padding: 16px 14px; }
+  .profile-top { display: flex; align-items: center; gap: 20px; margin-bottom: 14px; }
+  .profile-big-avatar { width: 80px; height: 80px; border-radius: 50%; background: #333; font-size: 36px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 3px solid var(--ig-grad2); }
+  .profile-stats { display: flex; flex: 1; justify-content: space-around; }
+  .profile-stat { display: flex; flex-direction: column; align-items: center; }
+  .profile-stat-num { font-size: 17px; font-weight: 700; color: var(--ig-text); }
+  .profile-stat-label { font-size: 12px; color: var(--ig-text); }
+  .profile-name { font-size: 14px; font-weight: 600; color: var(--ig-text); margin-bottom: 4px; }
+  .profile-bio { font-size: 13px; color: var(--ig-text); line-height: 1.4; margin-bottom: 12px; }
+  .profile-btns { display: flex; gap: 8px; margin-bottom: 14px; }
+  .profile-btn { flex: 1; background: #262626; border: none; border-radius: 8px; color: var(--ig-text); font-size: 13px; font-weight: 600; padding: 7px; cursor: pointer; text-align: center; }
+  .profile-btn.small { flex: 0; padding: 7px 10px; }
+  .highlights { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 4px; }
+  .highlights::-webkit-scrollbar { display: none; }
+  .highlight-item { display: flex; flex-direction: column; align-items: center; gap: 4px; flex-shrink: 0; cursor: pointer; }
+  .highlight-ring { width: 60px; height: 60px; border-radius: 50%; border: 2px solid #555; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+  .highlight-label { font-size: 11px; color: var(--ig-text); text-align: center; }
+  .profile-tabs { display: flex; border-bottom: 0.5px solid var(--ig-border); border-top: 0.5px solid var(--ig-border); flex-shrink: 0; }
+  .profile-tab { flex: 1; display: flex; align-items: center; justify-content: center; height: 42px; cursor: pointer; color: var(--ig-muted); border-bottom: 2px solid transparent; }
+  .profile-tab.active { color: var(--ig-text); border-bottom-color: var(--ig-text); }
+  .profile-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 2px; }
+  .profile-post { aspect-ratio: 1; background: #222; display: flex; align-items: center; justify-content: center; font-size: 28px; cursor: pointer; }
+  .story-viewer { position: absolute; inset: 0; z-index: 100; background: #000; display: flex; flex-direction: column; }
+  .story-progress { display: flex; gap: 4px; padding: 8px 12px 0; }
+  .story-bar { flex: 1; height: 2px; background: rgba(255,255,255,0.3); border-radius: 1px; position: relative; overflow: hidden; }
+  .story-bar.done { background: rgba(255,255,255,0.9); }
+  .story-bar.active::after { content: ''; position: absolute; inset: 0; background: #fff; animation: storyProgress 4s linear forwards; }
+  @keyframes storyProgress { from { width: 0; } to { width: 100%; } }
+  .story-header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
+  .story-bg { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 80px; background: linear-gradient(135deg, #0d0d2b, #1a0a2e); }
+  .story-footer { padding: 12px; display: flex; gap: 10px; align-items: center; }
+  .story-reply { flex: 1; border: 1px solid rgba(255,255,255,0.5); border-radius: 22px; height: 40px; display: flex; align-items: center; padding: 0 14px; color: rgba(255,255,255,0.6); font-size: 13px; }
+  .comment-sheet { position: absolute; bottom: 0; left: 0; right: 0; background: var(--ig-surface); border-radius: 16px 16px 0 0; z-index: 50; max-height: 70%; display: flex; flex-direction: column; }
+  .sheet-handle { width: 40px; height: 4px; background: #555; border-radius: 2px; margin: 10px auto 6px; }
+  .sheet-title { text-align: center; font-size: 14px; font-weight: 600; color: var(--ig-text); padding-bottom: 10px; border-bottom: 0.5px solid var(--ig-border); }
+  .comment-list { overflow-y: auto; flex: 1; padding: 10px 0; }
+  .comment-list::-webkit-scrollbar { display: none; }
+  .comment-item { display: flex; gap: 10px; padding: 8px 14px; }
+  .comment-avatar { width: 32px; height: 32px; border-radius: 50%; background: #333; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .comment-body { flex: 1; }
+  .comment-text { font-size: 13px; color: var(--ig-text); line-height: 1.4; }
+  .comment-meta { font-size: 11px; color: var(--ig-muted); margin-top: 2px; display: flex; gap: 12px; }
+  .comment-input-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 0.5px solid var(--ig-border); }
+  .comment-field { flex: 1; background: #262626; border-radius: 20px; padding: 8px 14px; font-size: 13px; color: var(--ig-text); border: none; outline: none; }
+  .overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.5); z-index: 40; }
+  .toggle-track { position: absolute; inset: 0; background: #262626; border-radius: 12px; border: 0.5px solid #444; }
+  .toggle-thumb { position: absolute; top: 2px; width: 20px; height: 20px; border-radius: 50%; transition: left 0.2s, background 0.2s; }
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="status-bar">
+    <span>9:41</span>
+    <div class="status-icons">
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="white"><rect x="0" y="3" width="3" height="9" rx="1"/><rect x="4" y="2" width="3" height="10" rx="1"/><rect x="8" y="1" width="3" height="11" rx="1"/><rect x="12" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="white"><path d="M8 2C5.2 2 2.7 3.1 0.9 4.9L0 4L1.5 2.5C3.6 0.9 6.2 0 8 0C9.8 0 12.4 0.9 14.5 2.5L16 4L15.1 4.9C13.3 3.1 10.8 2 8 2Z"/><path d="M8 5C6.3 5 4.8 5.6 3.6 6.7L2.7 5.8C4.1 4.7 5.9 4 8 4C10.1 4 11.9 4.7 13.3 5.8L12.4 6.7C11.2 5.6 9.7 5 8 5Z"/><circle cx="8" cy="10" r="2"/></svg>
+      <svg width="25" height="12" viewBox="0 0 25 12" fill="white"><rect x="0" y="1" width="22" height="10" rx="3" stroke="white" stroke-width="1" fill="none"/><rect x="1.5" y="2.5" width="16" height="7" rx="2" fill="white"/><rect x="22.5" y="3.5" width="2" height="5" rx="1" fill="white"/></svg>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen active" id="screen-home">
+    <div class="topbar">
+      <div class="topbar-title">Instagram</div>
+      <div class="topbar-icons">
+        <div class="icon-btn" onclick="openCreate()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></div>
+        <div class="icon-btn" onclick="goTo('notifications')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+        <div class="icon-btn" onclick="goTo('messages')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><div class="badge">3</div></div>
+      </div>
+    </div>
+    <div class="stories">
+      <div class="story-item" onclick="openCreate()">
+        <div class="story-ring own"><div class="story-avatar">🧑🏽</div><div class="story-plus">+</div></div>
+        <div class="story-name">Your story</div>
+      </div>
+      <div class="story-item" onclick="openStory(0)"><div class="story-ring"><div class="story-avatar">👩🏽</div></div><div class="story-name">sofia.belle</div></div>
+      <div class="story-item" onclick="openStory(1)"><div class="story-ring"><div class="story-avatar">🧗🏻</div></div><div class="story-name">luca.adv...</div></div>
+      <div class="story-item" onclick="openStory(2)"><div class="story-ring seen"><div class="story-avatar">👩🏾</div></div><div class="story-name">priya.creates</div></div>
+      <div class="story-item" onclick="openStory(3)"><div class="story-ring"><div class="story-avatar">👨🏻</div></div><div class="story-name">marco.chef</div></div>
+      <div class="story-item" onclick="openStory(4)"><div class="story-ring seen"><div class="story-avatar">💪🏾</div></div><div class="story-name">zara.fit...</div></div>
+    </div>
+    <div class="scroll-area">
+      <div class="post">
+        <div class="post-header">
+          <div class="post-avatar">👩🏽</div>
+          <div class="post-user">
+            <div class="post-username">sofia.belle <span class="verified">✓</span></div>
+            <div class="post-location">Brooklyn Bridge, New York</div>
+          </div>
+          <div class="icon-btn">•••</div>
+        </div>
+        <div class="post-img" style="background:linear-gradient(135deg,#1a1a4a,#2d1b4a);">🌃</div>
+        <div class="dots-indicator"><div class="dot active"></div><div class="dot"></div></div>
+        <div class="post-actions">
+          <div class="action-btn" id="like1" onclick="toggleLike('like1','likes1')">🤍</div>
+          <div class="action-btn" onclick="openComments()">💬</div>
+          <div class="action-btn" onclick="openShare()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
+          <div class="action-btn save-btn" id="save1" onclick="toggleSave('save1')">🔖</div>
+        </div>
+        <div class="post-likes" id="likes1">4,821 likes</div>
+        <div class="post-caption"><span class="username">sofia.belle</span> Golden hour never disappoints ✨ NYC always has the best sunsets 🌆 <span style="color:#0095f6">#NYC #GoldenHour</span></div>
+        <div class="post-comments" onclick="openComments()">View all 248 comments</div>
+        <div class="post-time">32 minutes ago</div>
+      </div>
+
+      <div class="post">
+        <div class="post-header">
+          <div class="post-avatar">📢</div>
+          <div class="post-user"><div class="post-username">yabaleftonline <span style="color:#f9a825;">★</span></div></div>
+          <div class="icon-btn">•••</div>
+        </div>
+        <div style="padding:0 14px 12px;">
+          <div style="background:#1e1e1e;border-radius:12px;padding:12px 14px;margin-bottom:8px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+              <div style="width:36px;height:36px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;font-size:16px;">👩🏽</div>
+              <div><div style="font-size:13px;font-weight:700;color:#fff;">Mercy 🌹🌹</div><div style="font-size:11px;color:#a0a0a0;">@Mercy_datgirl_</div></div>
+              <div style="font-size:18px;color:#0095f6;margin-left:auto;">✓</div>
+            </div>
+            <div style="font-size:17px;color:#fff;line-height:1.5;">I'm curious, how do y'all pronounce this word "Genre"😭</div>
+          </div>
+          <div style="background:#1e1e1e;border-radius:12px;padding:12px 14px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+              <div style="width:36px;height:36px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;font-size:16px;">🦸🏾</div>
+              <div><div style="font-size:13px;font-weight:700;color:#fff;">Kal-El</div><div style="font-size:11px;color:#a0a0a0;">@Umarkaoje_</div></div>
+              <div style="font-size:18px;color:#0095f6;margin-left:auto;">✓</div>
+            </div>
+            <div style="font-size:17px;color:#fff;line-height:1.5;">i dey talk am fast fast make them no catch me</div>
+          </div>
+        </div>
+        <div class="post-actions" style="border-top:0.5px solid var(--ig-border);margin:0 14px;padding:8px 0 4px;">
+          <div class="action-btn" id="like2" onclick="toggleLike('like2','likes2')">🤍</div>
+          <div class="action-btn" onclick="openComments()">💬</div>
+          <div class="action-btn" onclick="openShare()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
+          <div class="action-btn save-btn" id="save2" onclick="toggleSave('save2')">🔖</div>
+        </div>
+        <div class="post-likes" id="likes2">6.2K likes &nbsp;💬 528</div>
+        <div style="padding:0 14px 4px;font-size:13px;color:#fff;"><span style="font-weight:600;">yabaleftonline</span> Too real. 😂🙈</div>
+        <div class="post-time">2 hours ago</div>
+      </div>
+
+      <div class="post">
+        <div class="post-header">
+          <div class="post-avatar">🎨</div>
+          <div class="post-user"><div class="post-username">priya.creates <span class="verified">✓</span></div></div>
+          <div class="icon-btn">•••</div>
+        </div>
+        <div class="post-img" style="background:linear-gradient(135deg,#0d1b2a,#1b2d4a);">🎭</div>
+        <div class="dots-indicator"><div class="dot active"></div><div class="dot"></div><div class="dot"></div></div>
+        <div class="post-actions">
+          <div class="action-btn" id="like3" onclick="toggleLike('like3','likes3')">🤍</div>
+          <div class="action-btn" onclick="openComments()">💬</div>
+          <div class="action-btn" onclick="openShare()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
+          <div class="action-btn save-btn" id="save3" onclick="toggleSave('save3')">🔖</div>
+        </div>
+        <div class="post-likes" id="likes3">8,940 likes</div>
+        <div class="post-caption"><span class="username">priya.creates</span> New series: "Urban Geometry" 🎨 <span style="color:#0095f6">#AbstractArt #UrbanArt</span></div>
+        <div class="post-comments" onclick="openComments()">View all 312 comments</div>
+        <div class="post-time">5 hours ago</div>
+      </div>
+
+      <div class="post">
+        <div class="post-header">
+          <div class="post-avatar">🎬</div>
+          <div class="post-user"><div class="post-username">the_goodfilms</div></div>
+          <div class="icon-btn">•••</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px;height:240px;">
+          <div style="background:linear-gradient(135deg,#1a0a0a,#3a1010);display:flex;align-items:center;justify-content:center;font-size:50px;grid-row:span 2;">🐺</div>
+          <div style="background:linear-gradient(135deg,#0a1a0a,#102a10);display:flex;align-items:center;justify-content:center;font-size:40px;">🌲</div>
+          <div style="background:linear-gradient(135deg,#0a0a1a,#10102a);display:flex;align-items:center;justify-content:center;font-size:40px;position:relative;">🌌<div style="position:absolute;top:6px;right:6px;background:rgba(0,0,0,0.7);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-size:10px;color:white;font-weight:700;">+3</div></div>
+        </div>
+        <div class="post-actions">
+          <div class="action-btn" id="like4" onclick="toggleLike('like4','likes4')">🤍</div>
+          <div class="action-btn" onclick="openComments()">💬</div>
+          <div class="action-btn" onclick="openShare()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
+          <div class="action-btn save-btn" id="save4" onclick="toggleSave('save4')">🔖</div>
+        </div>
+        <div class="post-likes" id="likes4">2,104 likes</div>
+        <div class="post-caption"><span class="username">the_goodfilms</span> This cinematography 🎬😮‍💨 <span style="color:#0095f6">#Film #Cinema</span></div>
+        <div class="post-comments" onclick="openComments()">View all 89 comments</div>
+        <div class="post-time">8 hours ago</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPLORE -->
+  <div class="screen" id="screen-explore">
+    <div class="search-bar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a0a0a0" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Search</span></div>
+    <div class="scroll-area">
+      <div class="explore-grid">
+        <div class="explore-cell large" style="background:linear-gradient(135deg,#1a0a3a,#3a1060);">🌌</div>
+        <div class="explore-cell" style="background:linear-gradient(135deg,#0a2a1a,#1a5020);">🌿</div>
+        <div class="explore-cell" style="background:linear-gradient(135deg,#2a1a0a,#5a3010);">🔥<svg width="14" height="14" viewBox="0 0 24 24" fill="white" style="position:absolute;top:6px;right:6px;"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div>
+        <div class="explore-cell" style="background:linear-gradient(135deg,#0a1a2a,#103050);">🌊</div>
+        <div class="explore-cell" style="background:linear-gradient(135deg,#2a0a1a,#501030);">🌸</div>
+        <div class="explore-cell" style="background:linear-gradient(135deg,#1a2a0a,#304020);">🦋</div>
+        <div class="explore-cell large" style="background:linear-gradient(135deg,#0a0a2a,#101050);">🏙️</div>
+        <div class="explore-cell" style="background:linear-gradient(135deg,#2a1a1a,#503030);">🍜<svg width="14" height="14" viewBox="0 0 24 24" fill="white" style="position:absolute;top:6px;right:6px;"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div>
+        <div class="explore-cell" style="background:linear-gradient(135deg,#1a0a2a,#301050);">🦁</div>
+        <div class="explore-cell" style="background:linear-gradient(135deg,#0a2a2a,#105050);">🏔️</div>
+        <div class="explore-cell" style="background:linear-gradient(135deg,#2a2a0a,#505010);">☀️</div>
+        <div class="explore-cell" style="background:linear-gradient(135deg,#1a1a1a,#303030);">🎵</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REELS -->
+  <div class="screen" id="screen-reels" style="background:#000;">
+    <div class="reel-container">
+      <div class="reel-bg">🎬</div>
+      <div style="position:absolute;inset:0;">
+        <div class="reel-topbar"><div class="reel-title">Reels</div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
+        <div class="reel-right">
+          <div class="reel-action" onclick="toggleReelLike(this)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg><span id="reel-likes">84.2K</span></div>
+          <div class="reel-action" onclick="openComments()"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>1,240</span></div>
+          <div class="reel-action" onclick="openShare()"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg><span>Share</span></div>
+          <div class="reel-action"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></div>
+          <div class="spinning-disc">🎵</div>
+        </div>
+        <div class="reel-bottom">
+          <div class="reel-user">
+            <div style="width:34px;height:34px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;font-size:16px;">👩🏽</div>
+            <div class="reel-username">sofia.belle</div>
+            <div class="follow-btn" onclick="this.textContent=this.textContent==='Follow'?'Following':'Follow'">Follow</div>
+          </div>
+          <div class="reel-desc">NYC night walk vibes 🌃 The city that never sleeps hits different at 2am… #NYC #NightWalk</div>
+          <div class="reel-audio"><svg width="14" height="14" viewBox="0 0 24 24" fill="white"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg> Midnight City — M83</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIFICATIONS -->
+  <div class="screen" id="screen-notifications">
+    <div class="topbar"><div style="font-size:17px;font-weight:700;color:#fff;">Notifications</div></div>
+    <div class="scroll-area">
+      <div class="notif-section">Today</div>
+      <div class="notif-item"><div class="notif-avatar">👩🏽</div><div class="notif-text"><span class="bold">sofia.belle</span> liked your photo. <span class="muted">3m</span></div><div class="notif-thumb">🌃</div></div>
+      <div class="notif-item"><div class="notif-avatar">🧗🏻</div><div class="notif-text"><span class="bold">luca.adventures</span> started following you. <span class="muted">15m</span></div><div class="follow-pill" onclick="this.classList.toggle('following');this.textContent=this.classList.contains('following')?'Following':'Follow'">Follow</div></div>
+      <div class="notif-item"><div class="notif-avatar">👩🏾</div><div class="notif-text"><span class="bold">priya.creates</span> commented: "This is absolutely stunning! 🔥" <span class="muted">1h</span></div><div class="notif-thumb">🎭</div></div>
+      <div class="notif-item"><div class="notif-avatar">📢</div><div class="notif-text"><span class="bold">yabaleftonline</span> and <span class="bold">234 others</span> liked your post. <span class="muted">3h</span></div><div class="notif-thumb">🌌</div></div>
+      <div class="notif-section">This week</div>
+      <div class="notif-item"><div class="notif-avatar">👨🏻</div><div class="notif-text"><span class="bold">marco.chef</span> liked your photo. <span class="muted">2d</span></div><div class="notif-thumb">🏙️</div></div>
+      <div class="notif-item"><div class="notif-avatar">💪🏾</div><div class="notif-text"><span class="bold">zara.fitness</span> mentioned you in a comment. <span class="muted">3d</span></div><div class="notif-thumb">🌊</div></div>
+      <div class="notif-item"><div class="notif-avatar">🎬</div><div class="notif-text"><span class="bold">the_goodfilms</span> started following you. <span class="muted">5d</span></div><div class="follow-pill following">Following</div></div>
+      <div class="notif-section">Suggestions for you</div>
+      <div class="notif-item"><div class="notif-avatar">🎭</div><div class="notif-text"><span class="bold">lagos_vibes</span><br><span class="muted">Followed by sofia.belle</span></div><div class="follow-pill" onclick="this.classList.toggle('following');this.textContent=this.classList.contains('following')?'Following':'Follow'">Follow</div></div>
+      <div class="notif-item"><div class="notif-avatar">🌿</div><div class="notif-text"><span class="bold">nature.snaps</span><br><span class="muted">Suggested for you</span></div><div class="follow-pill" onclick="this.classList.toggle('following');this.textContent=this.classList.contains('following')?'Following':'Follow'">Follow</div></div>
+    </div>
+  </div>
+
+  <!-- MESSAGES -->
+  <div class="screen" id="screen-messages">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:4px;"><div style="font-size:16px;font-weight:700;color:#fff;">alex.morgan</div><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg></div>
+      <div style="display:flex;gap:8px;"><div class="icon-btn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div><div class="icon-btn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div></div>
+    </div>
+    <div style="display:flex;gap:14px;padding:12px 14px;overflow-x:auto;border-bottom:0.5px solid var(--ig-border);">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;cursor:pointer;"><div style="position:relative;"><div style="width:52px;height:52px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;font-size:22px;">🧑🏽</div><div style="position:absolute;bottom:-2px;right:-2px;width:18px;height:18px;background:#0095f6;border-radius:50%;border:2px solid #000;display:flex;align-items:center;justify-content:center;font-size:11px;color:white;font-weight:700;">+</div></div><div style="font-size:10px;color:#fff;">Your note</div></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;cursor:pointer;"><div style="width:52px;height:52px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;font-size:22px;">👩🏽</div><div style="font-size:10px;color:#fff;">sofia.belle</div></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;cursor:pointer;"><div style="width:52px;height:52px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;font-size:22px;">🧗🏻</div><div style="font-size:10px;color:#fff;">luca.adv</div></div>
+    </div>
+    <div class="scroll-area">
+      <div class="dm-item" onclick="openChat()"><div class="dm-avatar">👩🏽<div class="online-dot"></div></div><div class="dm-info"><div class="dm-name">sofia.belle <span style="color:#0095f6;font-size:13px;">✓</span></div><div class="dm-preview">Omg your last photo was stunning! 😍</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;"><div class="dm-time">5m</div><div class="dm-unread">2</div></div></div>
+      <div class="dm-item" onclick="openChat()"><div class="dm-avatar">🧗🏻</div><div class="dm-info"><div class="dm-name">luca.adventures</div><div class="dm-preview" style="color:#fff;">You: We should hike together!</div></div><div class="dm-time">1h</div></div>
+      <div class="dm-item" onclick="openChat()"><div class="dm-avatar">👩🏾<div class="online-dot"></div></div><div class="dm-info"><div class="dm-name">priya.creates <span style="color:#0095f6;font-size:13px;">✓</span></div><div class="dm-preview">Sent you a collab request 🎨</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;"><div class="dm-time">3h</div><div class="dm-unread">1</div></div></div>
+      <div class="dm-item" onclick="openChat()"><div class="dm-avatar">👨🏻</div><div class="dm-info"><div class="dm-name">marco.chef</div><div class="dm-preview">Recipe dropping Friday! 👨‍🍳</div></div><div class="dm-time">6h</div></div>
+      <div class="dm-item" onclick="openChat()"><div class="dm-avatar">💪🏾</div><div class="dm-info"><div class="dm-name">zara.fitness <span style="color:#0095f6;font-size:13px;">✓</span></div><div class="dm-preview" style="color:#fff;">You: Thanks for the tips! 🙏</div></div><div class="dm-time">1d</div></div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="screen" id="screen-profile">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:4px;"><div style="font-size:16px;font-weight:700;color:#fff;">alex.morgan</div><span style="color:#0095f6;">✓</span></div>
+      <div style="display:flex;gap:8px;"><div class="icon-btn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></div><div class="icon-btn" onclick="goTo('settings')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></div></div>
+    </div>
+    <div class="scroll-area">
+      <div class="profile-header">
+        <div class="profile-top">
+          <div class="profile-big-avatar">🧑🏽</div>
+          <div class="profile-stats">
+            <div class="profile-stat"><div class="profile-stat-num">214</div><div class="profile-stat-label">Posts</div></div>
+            <div class="profile-stat"><div class="profile-stat-num">12.4K</div><div class="profile-stat-label">Followers</div></div>
+            <div class="profile-stat"><div class="profile-stat-num">843</div><div class="profile-stat-label">Following</div></div>
+          </div>
+        </div>
+        <div class="profile-name">Alex Morgan</div>
+        <div class="profile-bio">📸 Photographer & Traveler<br>🌍 Lagos → New York → Tokyo<br>✨ Capturing life one frame at a time</div>
+        <div class="profile-btns">
+          <div class="profile-btn" onclick="openEditProfile()">Edit profile</div>
+          <div class="profile-btn">Share profile</div>
+          <div class="profile-btn small"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg></div>
+        </div>
+        <div class="highlights">
+          <div class="highlight-item" onclick="openStory(0)"><div class="highlight-ring">🌍</div><div class="highlight-label">Travel</div></div>
+          <div class="highlight-item" onclick="openStory(1)"><div class="highlight-ring">🍜</div><div class="highlight-label">Food</div></div>
+          <div class="highlight-item" onclick="openStory(2)"><div class="highlight-ring">💼</div><div class="highlight-label">Work</div></div>
+          <div class="highlight-item" onclick="openStory(3)"><div class="highlight-ring">🗽</div><div class="highlight-label">NYC</div></div>
+          <div class="highlight-item" onclick="openStory(0)"><div class="highlight-ring">🏯</div><div class="highlight-label">Tokyo</div></div>
+        </div>
+      </div>
+      <div class="profile-tabs">
+        <div class="profile-tab active" onclick="switchTab(this,0)"><svg width="22" height="22" viewBox="0 0 24 24" fill="white"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></div>
+        <div class="profile-tab" onclick="switchTab(this,1)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div>
+        <div class="profile-tab" onclick="switchTab(this,2)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+      </div>
+      <div class="profile-grid" id="profile-grid">
+        <div class="profile-post" style="background:linear-gradient(135deg,#1a1a4a,#2d1b4a);">🌃</div>
+        <div class="profile-post" style="background:linear-gradient(135deg,#0a2a1a,#1a5020);">🏔️</div>
+        <div class="profile-post" style="background:linear-gradient(135deg,#2a1a0a,#5a3010);">🌅</div>
+        <div class="profile-post" style="background:linear-gradient(135deg,#0a1a2a,#103050);">🌊</div>
+        <div class="profile-post" style="background:linear-gradient(135deg,#2a0a1a,#501030);">🌸</div>
+        <div class="profile-post" style="background:linear-gradient(135deg,#1a0a2a,#301050);">🎭</div>
+        <div class="profile-post" style="background:linear-gradient(135deg,#1a2a0a,#304020);">🌿</div>
+        <div class="profile-post" style="background:linear-gradient(135deg,#0a0a2a,#101050);">🏙️</div>
+        <div class="profile-post" style="background:linear-gradient(135deg,#2a1a1a,#503030);">🍜</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="screen" id="screen-settings">
+    <div class="topbar"><div style="display:flex;align-items:center;gap:12px;cursor:pointer;" onclick="goBack()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg><div style="font-size:16px;font-weight:700;color:#fff;">Settings and privacy</div></div></div>
+    <div class="scroll-area">
+      <div style="padding:12px 14px;"><div style="background:#262626;border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:10px;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#a0a0a0" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span style="color:#a0a0a0;font-size:14px;">Search</span></div></div>
+      <div style="padding:6px 14px 2px;font-size:12px;color:#a0a0a0;font-weight:600;">YOUR ACCOUNT</div>
+      <div style="display:flex;align-items:center;gap:14px;padding:14px;border-bottom:0.5px solid var(--ig-border);cursor:pointer;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><div style="flex:1;"><div style="color:#fff;font-size:14px;">Account</div><div style="color:#a0a0a0;font-size:12px;">Username, phone, email</div></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+      <div style="display:flex;align-items:center;gap:14px;padding:14px;border-bottom:0.5px solid var(--ig-border);cursor:pointer;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><div style="flex:1;"><div style="color:#fff;font-size:14px;">Password and security</div><div style="color:#a0a0a0;font-size:12px;">2FA, login activity</div></div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+      <div style="display:flex;align-items:center;gap:14px;padding:14px;border-bottom:0.5px solid var(--ig-border);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/></svg><div style="flex:1;color:#fff;font-size:14px;">Notifications</div><div onclick="toggleSwitch(this,true)" style="position:relative;width:44px;height:24px;cursor:pointer;flex-shrink:0;"><span class="toggle-track"></span><span class="toggle-thumb" style="left:22px;background:#0095f6;"></span></div></div>
+      <div style="display:flex;align-items:center;gap:14px;padding:14px;border-bottom:0.5px solid var(--ig-border);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><div style="flex:1;color:#fff;font-size:14px;">Private account</div><div onclick="toggleSwitch(this,false)" style="position:relative;width:44px;height:24px;cursor:pointer;flex-shrink:0;"><span class="toggle-track"></span><span class="toggle-thumb" style="left:2px;background:#555;"></span></div></div>
+      <div style="display:flex;align-items:center;gap:14px;padding:14px;border-bottom:0.5px solid var(--ig-border);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/></svg><div style="flex:1;color:#fff;font-size:14px;">Dark mode</div><div onclick="toggleSwitch(this,true)" style="position:relative;width:44px;height:24px;cursor:pointer;flex-shrink:0;"><span class="toggle-track"></span><span class="toggle-thumb" style="left:22px;background:#0095f6;"></span></div></div>
+      <div style="display:flex;align-items:center;gap:14px;padding:14px;cursor:pointer;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><div style="flex:1;color:#fff;font-size:14px;">Help centre</div><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+      <div style="padding:20px 14px;"><div style="text-align:center;color:#ed4956;font-size:14px;font-weight:600;padding:12px;border:1px solid rgba(237,73,86,0.4);border-radius:10px;cursor:pointer;">Log out alex.morgan</div></div>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="screen" id="screen-chat" style="flex-direction:column;">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:10px;"><div style="cursor:pointer;" onclick="goBack()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg></div><div style="width:36px;height:36px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;font-size:18px;">👩🏽</div><div><div style="color:#fff;font-size:13px;font-weight:600;">sofia.belle</div><div style="color:#4caf50;font-size:11px;">Active now</div></div></div>
+      <div style="display:flex;gap:6px;"><div class="icon-btn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 10.5"/></svg></div><div class="icon-btn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div><div class="icon-btn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></div></div>
+    </div>
+    <div class="scroll-area" id="chat-messages" style="display:flex;flex-direction:column;gap:6px;padding:12px;">
+      <div style="text-align:center;color:#a0a0a0;font-size:12px;margin:8px 0;">Today</div>
+      <div style="display:flex;align-items:flex-end;gap:8px;"><div style="width:28px;height:28px;border-radius:50%;background:#333;font-size:13px;display:flex;align-items:center;justify-content:center;">👩🏽</div><div style="background:#262626;border-radius:18px 18px 18px 4px;padding:10px 14px;max-width:220px;font-size:13px;color:#fff;">Hey! Love your content! 🔥</div></div>
+      <div style="display:flex;justify-content:flex-end;"><div style="background:#0095f6;border-radius:18px 18px 4px 18px;padding:10px 14px;max-width:220px;font-size:13px;color:#fff;">Thank you so much! Really appreciate it 🙏</div></div>
+      <div style="display:flex;align-items:flex-end;gap:8px;"><div style="width:28px;height:28px;border-radius:50%;background:#333;font-size:13px;display:flex;align-items:center;justify-content:center;">👩🏽</div><div style="background:#262626;border-radius:18px 18px 18px 4px;padding:10px 14px;max-width:220px;font-size:13px;color:#fff;">Your photography style is so unique 📸</div></div>
+      <div style="display:flex;justify-content:flex-end;"><div style="background:#0095f6;border-radius:18px 18px 4px 18px;padding:10px 14px;max-width:220px;font-size:13px;color:#fff;">About 6 years! Started with my phone 📸</div></div>
+      <div style="display:flex;align-items:flex-end;gap:8px;"><div style="width:28px;height:28px;border-radius:50%;background:#333;font-size:13px;display:flex;align-items:center;justify-content:center;">👩🏽</div><div style="background:#262626;border-radius:18px 18px 18px 4px;padding:10px 14px;max-width:220px;font-size:13px;color:#fff;">Omg your last photo was stunning! 😍</div></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-top:0.5px solid var(--ig-border);background:#000;flex-shrink:0;">
+      <div class="icon-btn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/></svg></div>
+      <div style="flex:1;background:#262626;border-radius:22px;padding:8px 14px;display:flex;align-items:center;gap:8px;"><input id="chat-field" type="text" placeholder="Message..." style="flex:1;background:none;border:none;outline:none;color:#fff;font-size:13px;" onkeydown="if(event.key==='Enter')sendMsg()"><span style="font-size:18px;cursor:pointer;">🎙️</span></div>
+      <div class="icon-btn" onclick="sendMsg()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
+    </div>
+  </div>
+
+  <!-- OVERLAYS -->
+  <div class="story-viewer" id="story-viewer" style="display:none;">
+    <div class="story-progress" id="story-progress"></div>
+    <div class="story-header"><div style="width:36px;height:36px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;font-size:18px;" id="story-emoji">👩🏽</div><div style="color:#fff;font-size:13px;font-weight:600;flex:1;" id="story-uname">sofia.belle</div><span style="color:#fff;font-size:12px;margin-right:8px;" id="story-time">2h</span><span style="color:#fff;font-size:20px;cursor:pointer;" onclick="closeStory()">✕</span></div>
+    <div class="story-bg" id="story-bg">🌃</div>
+    <div class="story-footer"><div class="story-reply">Reply to sofia.belle…</div><span style="font-size:22px;cursor:pointer;">❤️</span><span style="font-size:22px;cursor:pointer;" onclick="openShare()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></span></div>
+  </div>
+
+  <div class="overlay" id="comment-overlay" style="display:none;" onclick="closeComments()"></div>
+  <div class="comment-sheet" id="comment-sheet" style="display:none;">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Comments</div>
+    <div class="comment-list">
+      <div class="comment-item"><div class="comment-avatar">🧗🏻</div><div class="comment-body"><div class="comment-text"><span style="font-weight:600;">luca.adventures</span> Absolutely breathtaking 😍</div><div class="comment-meta"><span>10m</span><span>24 likes</span><span style="cursor:pointer;">Reply</span></div></div><span style="font-size:14px;cursor:pointer;color:#a0a0a0;">🤍</span></div>
+      <div class="comment-item"><div class="comment-avatar">🧑🏽</div><div class="comment-body"><div class="comment-text"><span style="font-weight:600;">alex.morgan</span> NYC magic! 🗽</div><div class="comment-meta"><span>5m</span><span>8 likes</span><span style="cursor:pointer;">Reply</span></div></div><span style="font-size:14px;cursor:pointer;color:#ed4956;">❤️</span></div>
+      <div class="comment-item"><div class="comment-avatar">👩🏾</div><div class="comment-body"><div class="comment-text"><span style="font-weight:600;">priya.creates</span> This is literally everything 🙌🏾</div><div class="comment-meta"><span>2m</span><span>15 likes</span><span style="cursor:pointer;">Reply</span></div></div><span style="font-size:14px;cursor:pointer;color:#a0a0a0;">🤍</span></div>
+    </div>
+    <div class="comment-input-row"><div style="width:32px;height:32px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;">🧑🏽</div><input class="comment-field" placeholder="Add a comment…" id="comment-input" onkeydown="if(event.key==='Enter')postComment()"><span style="color:#0095f6;font-weight:700;font-size:14px;cursor:pointer;" onclick="postComment()">Post</span></div>
+  </div>
+
+  <div class="overlay" id="share-overlay" style="display:none;" onclick="closeShare()"></div>
+  <div id="share-sheet" style="display:none;position:absolute;bottom:0;left:0;right:0;background:#1a1a1a;border-radius:16px 16px 0 0;z-index:50;padding:0 0 20px;">
+    <div class="sheet-handle" style="margin:10px auto;"></div>
+    <div style="text-align:center;font-size:14px;font-weight:600;color:#fff;padding:0 0 12px;border-bottom:0.5px solid var(--ig-border);">Share</div>
+    <div style="display:flex;gap:14px;padding:14px;overflow-x:auto;">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;cursor:pointer;"><div style="width:52px;height:52px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;font-size:24px;">👩🏽</div><div style="font-size:10px;color:#fff;">sofia.belle</div></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;cursor:pointer;"><div style="width:52px;height:52px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;font-size:24px;">🧗🏻</div><div style="font-size:10px;color:#fff;">luca.adv</div></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0;cursor:pointer;"><div style="width:52px;height:52px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;font-size:24px;">👩🏾</div><div style="font-size:10px;color:#fff;">priya</div></div>
+    </div>
+    <div style="margin:0 14px;border-top:0.5px solid var(--ig-border);padding-top:8px;">
+      <div style="display:flex;align-items:center;gap:14px;padding:12px 0;cursor:pointer;color:#fff;font-size:14px;" onclick="closeShare()">🔗 Copy link</div>
+      <div style="display:flex;align-items:center;gap:14px;padding:12px 0;cursor:pointer;color:#fff;font-size:14px;" onclick="closeShare()">📤 Share to…</div>
+      <div style="display:flex;align-items:center;gap:14px;padding:12px 0;cursor:pointer;color:#fff;font-size:14px;" onclick="closeShare()">➕ Add to story</div>
+    </div>
+  </div>
+
+  <div class="overlay" id="create-overlay" style="display:none;" onclick="closeCreate()"></div>
+  <div id="create-sheet" style="display:none;position:absolute;bottom:0;left:0;right:0;background:#1a1a1a;border-radius:16px 16px 0 0;z-index:50;padding:0 0 30px;">
+    <div class="sheet-handle" style="margin:10px auto;"></div>
+    <div style="display:flex;align-items:center;gap:14px;padding:14px;cursor:pointer;color:#fff;" onclick="closeCreate()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span style="font-size:15px;">Post</span></div>
+    <div style="display:flex;align-items:center;gap:14px;padding:14px;cursor:pointer;color:#fff;" onclick="closeCreate()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg><span style="font-size:15px;">Reel</span></div>
+    <div style="display:flex;align-items:center;gap:14px;padding:14px;cursor:pointer;color:#fff;" onclick="closeCreate()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg><span style="font-size:15px;">Story</span></div>
+    <div style="display:flex;align-items:center;gap:14px;padding:14px;cursor:pointer;color:#fff;" onclick="closeCreate()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg><span style="font-size:15px;">Live</span></div>
+  </div>
+
+  <div class="overlay" id="edit-overlay" style="display:none;" onclick="closeEditProfile()"></div>
+  <div id="edit-sheet" style="display:none;position:absolute;inset:44px 0 0;background:#000;z-index:50;overflow-y:auto;">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:0.5px solid var(--ig-border);"><span style="color:#fff;font-size:14px;cursor:pointer;" onclick="closeEditProfile()">Cancel</span><span style="color:#fff;font-weight:700;font-size:15px;">Edit profile</span><span style="color:#0095f6;font-weight:700;font-size:14px;cursor:pointer;" onclick="closeEditProfile()">Done</span></div>
+    <div style="display:flex;flex-direction:column;align-items:center;padding:20px;"><div style="width:80px;height:80px;border-radius:50%;background:#333;display:flex;align-items:center;justify-content:center;font-size:36px;margin-bottom:10px;">🧑🏽</div><span style="color:#0095f6;font-weight:600;font-size:14px;cursor:pointer;">Edit picture or avatar</span></div>
+    <div style="padding:0 14px;">
+      <div style="margin-bottom:20px;"><div style="color:#a0a0a0;font-size:12px;margin-bottom:4px;">Name</div><input value="Alex Morgan" style="width:100%;background:none;border:none;border-bottom:1px solid #333;color:#fff;font-size:14px;padding:6px 0;outline:none;"></div>
+      <div style="margin-bottom:20px;"><div style="color:#a0a0a0;font-size:12px;margin-bottom:4px;">Username</div><input value="alex.morgan" style="width:100%;background:none;border:none;border-bottom:1px solid #333;color:#fff;font-size:14px;padding:6px 0;outline:none;"></div>
+      <div style="margin-bottom:20px;"><div style="color:#a0a0a0;font-size:12px;margin-bottom:4px;">Bio</div><textarea style="width:100%;background:none;border:none;border-bottom:1px solid #333;color:#fff;font-size:14px;padding:6px 0;outline:none;resize:none;height:60px;">📸 Photographer & Traveler&#10;🌍 Lagos → New York → Tokyo</textarea></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav" id="bottom-nav">
+    <div class="nav-item active" id="nav-home" onclick="goTo('home')"><svg width="26" height="26" viewBox="0 0 24 24" fill="white"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></div>
+    <div class="nav-item" id="nav-explore" onclick="goTo('explore')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+    <div class="nav-item" id="nav-reels" onclick="goTo('reels')"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg></div>
+    <div class="nav-item" id="nav-profile" onclick="goTo('profile')"><div class="nav-avatar" id="nav-avatar">🧑🏽</div></div>
+  </div>
+</div>
+
+<script>
+let currentScreen='home';
+const prevScreens=[];
+const storyData=[
+  {emoji:'👩🏽',name:'sofia.belle',bg:'🌃',time:'2h'},
+  {emoji:'🧗🏻',name:'luca.adventures',bg:'🏔️',time:'4h'},
+  {emoji:'👩🏾',name:'priya.creates',bg:'🎨',time:'5h'},
+  {emoji:'👨🏻',name:'marco.chef',bg:'🍝',time:'6h'},
+  {emoji:'💪🏾',name:'zara.fitness',bg:'💪',time:'8h'},
+];
+function goTo(s){
+  prevScreens.push(currentScreen);
+  document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
+  document.getElementById('screen-'+s).classList.add('active');
+  currentScreen=s;
+  ['home','explore','reels','profile'].forEach(n=>{
+    const el=document.getElementById('nav-'+n);
+    if(el)el.classList.toggle('active',n===s);
+  });
+  document.getElementById('bottom-nav').style.display=['settings','chat','messages'].includes(s)?'none':'flex';
+}
+function goBack(){
+  const prev=prevScreens.pop()||'home';
+  document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
+  document.getElementById('screen-'+prev).classList.add('active');
+  currentScreen=prev;
+  ['home','explore','reels','profile'].forEach(n=>{
+    const el=document.getElementById('nav-'+n);
+    if(el)el.classList.toggle('active',n===prev);
+  });
+  document.getElementById('bottom-nav').style.display=['settings','chat','messages'].includes(prev)?'none':'flex';
+}
+let storyTimer=null;
+function openStory(idx){
+  const s=storyData[idx]||storyData[0];
+  document.getElementById('story-emoji').textContent=s.emoji;
+  document.getElementById('story-uname').textContent=s.name;
+  document.getElementById('story-bg').textContent=s.bg;
+  document.getElementById('story-time').textContent=s.time;
+  const prog=document.getElementById('story-progress');
+  prog.innerHTML=storyData.map((_,i)=>`<div class="story-bar ${i<idx?'done':i===idx?'active':''}"></div>`).join('');
+  document.getElementById('story-viewer').style.display='flex';
+  clearTimeout(storyTimer);
+  storyTimer=setTimeout(()=>closeStory(),4200);
+}
+function closeStory(){clearTimeout(storyTimer);document.getElementById('story-viewer').style.display='none';}
+function openComments(){document.getElementById('comment-overlay').style.display='block';document.getElementById('comment-sheet').style.display='flex';}
+function closeComments(){document.getElementById('comment-overlay').style.display='none';document.getElementById('comment-sheet').style.display='none';}
+function postComment(){
+  const inp=document.getElementById('comment-input');
+  const txt=inp.value.trim();
+  if(!txt)return;
+  const list=document.querySelector('.comment-list');
+  const div=document.createElement('div');
+  div.className='comment-item';
+  div.innerHTML=`<div class="comment-avatar">🧑🏽</div><div class="comment-body"><div class="comment-text"><span style="font-weight:600;">alex.morgan</span> ${txt}</div><div class="comment-meta"><span>just now</span><span>0 likes</span></div></div>`;
+  list.appendChild(div);
+  inp.value='';
+  list.scrollTop=list.scrollHeight;
+}
+function openShare(){document.getElementById('share-overlay').style.display='block';document.getElementById('share-sheet').style.display='block';}
+function closeShare(){document.getElementById('share-overlay').style.display='none';document.getElementById('share-sheet').style.display='none';}
+function openCreate(){document.getElementById('create-overlay').style.display='block';document.getElementById('create-sheet').style.display='block';}
+function closeCreate(){document.getElementById('create-overlay').style.display='none';document.getElementById('create-sheet').style.display='none';}
+function openEditProfile(){document.getElementById('edit-overlay').style.display='block';document.getElementById('edit-sheet').style.display='block';}
+function closeEditProfile(){document.getElementById('edit-overlay').style.display='none';document.getElementById('edit-sheet').style.display='none';}
+function openChat(){goTo('chat');setTimeout(()=>{const m=document.getElementById('chat-messages');if(m)m.scrollTop=m.scrollHeight;},100);}
+function toggleLike(btnId,likesId){
+  const btn=document.getElementById(btnId);
+  const likes=document.getElementById(likesId);
+  const isLiked=btn.textContent==='❤️';
+  btn.textContent=isLiked?'🤍':'❤️';
+  if(likesId==='likes2'){likes.textContent='6.2K likes \u00a0💬 528';return;}
+  const base=parseInt(likes.textContent.replace(/,/g,''))||0;
+  if(!isLiked){likes.textContent=(base+1).toLocaleString()+' likes';}
+  else{const map={likes1:'4,821 likes',likes3:'8,940 likes',likes4:'2,104 likes'};likes.textContent=map[likesId]||likes.textContent;}
+}
+function toggleSave(btnId){const btn=document.getElementById(btnId);btn.textContent=btn.textContent==='🔖'?'🏷️':'🔖';}
+function toggleReelLike(el){
+  const svg=el.querySelector('svg');
+  const cnt=el.querySelector('span');
+  if(svg.getAttribute('fill')==='none'){svg.setAttribute('fill','#ed4956');svg.setAttribute('stroke','#ed4956');cnt.textContent='84.3K';}
+  else{svg.setAttribute('fill','none');svg.setAttribute('stroke','white');cnt.textContent='84.2K';}
+}
+function sendMsg(){
+  const inp=document.getElementById('chat-field');
+  const txt=inp.value.trim();
+  if(!txt)return;
+  const msgs=document.getElementById('chat-messages');
+  const div=document.createElement('div');
+  div.style.cssText='display:flex;justify-content:flex-end;';
+  div.innerHTML=`<div style="background:#0095f6;border-radius:18px 18px 4px 18px;padding:10px 14px;max-width:220px;font-size:13px;color:#fff;">${txt}</div>`;
+  msgs.appendChild(div);
+  inp.value='';
+  msgs.scrollTop=msgs.scrollHeight;
+}
+function switchTab(el,idx){
+  document.querySelectorAll('.profile-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  const grid=document.getElementById('profile-grid');
+  const data=[
+    [{e:'🌃',b:'#1a1a4a,#2d1b4a'},{e:'🏔️',b:'#0a2a1a,#1a5020'},{e:'🌅',b:'#2a1a0a,#5a3010'},{e:'🌊',b:'#0a1a2a,#103050'},{e:'🌸',b:'#2a0a1a,#501030'},{e:'🎭',b:'#1a0a2a,#301050'},{e:'🌿',b:'#1a2a0a,#304020'},{e:'🏙️',b:'#0a0a2a,#101050'},{e:'🍜',b:'#2a1a1a,#503030'}],
+    [{e:'🎬',b:'#1a0a1a,#3a1030'},{e:'🏃',b:'#0a1a0a,#103010'},{e:'🌅',b:'#1a1a0a,#303010'},{e:'💪',b:'#0a0a1a,#101030'},{e:'🎵',b:'#1a0a0a,#301010'},{e:'🎨',b:'#0a1a1a,#103030'},{e:'🌊',b:'#1a1a1a,#303030'},{e:'🏋️',b:'#2a0a0a,#501010'},{e:'🎯',b:'#0a2a2a,#105050'}],
+    [{e:'❤️',b:'#2a1a2a,#5a305a'},{e:'🌟',b:'#1a2a1a,#305a30'},{e:'🔥',b:'#2a2a1a,#5a5a30'},{e:'💫',b:'#1a1a2a,#30305a'},{e:'✨',b:'#2a1a1a,#5a3030'},{e:'🌈',b:'#1a2a2a,#305a5a'},{e:'🎊',b:'#2a2a2a,#5a5a5a'},{e:'🎉',b:'#1a0a2a,#30105a'},{e:'💝',b:'#2a0a1a,#5a1030'}],
+  ];
+  grid.innerHTML=data[idx].map(d=>`<div class="profile-post" style="background:linear-gradient(135deg,${d.b});">${d.e}</div>`).join('');
+}
+function toggleSwitch(el,current){
+  const thumb=el.querySelector('.toggle-thumb');
+  const isOn=thumb.style.left==='22px';
+  thumb.style.left=isOn?'2px':'22px';
+  thumb.style.background=isOn?'#555':'#0095f6';
+}
+</script>
+</body>
+</html>
